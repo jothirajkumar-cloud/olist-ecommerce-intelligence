@@ -1,0 +1,164 @@
+[
+  {
+    "code": "SP",
+    "revenueCents": 592167812,
+    "orders": 41746,
+    "customers": 40302
+  },
+  {
+    "code": "RJ",
+    "revenueCents": 212968198,
+    "orders": 12852,
+    "customers": 12384
+  },
+  {
+    "code": "MG",
+    "revenueCents": 185616149,
+    "orders": 11635,
+    "customers": 11259
+  },
+  {
+    "code": "RS",
+    "revenueCents": 88582676,
+    "orders": 5466,
+    "customers": 5277
+  },
+  {
+    "code": "PR",
+    "revenueCents": 80093544,
+    "orders": 5045,
+    "customers": 4882
+  },
+  {
+    "code": "SC",
+    "revenueCents": 61021360,
+    "orders": 3637,
+    "customers": 3534
+  },
+  {
+    "code": "BA",
+    "revenueCents": 61150667,
+    "orders": 3380,
+    "customers": 3277
+  },
+  {
+    "code": "DF",
+    "revenueCents": 35322944,
+    "orders": 2140,
+    "customers": 2075
+  },
+  {
+    "code": "ES",
+    "revenueCents": 32480191,
+    "orders": 2033,
+    "customers": 1964
+  },
+  {
+    "code": "GO",
+    "revenueCents": 34770693,
+    "orders": 2020,
+    "customers": 1952
+  },
+  {
+    "code": "PE",
+    "revenueCents": 32223769,
+    "orders": 1652,
+    "customers": 1609
+  },
+  {
+    "code": "CE",
+    "revenueCents": 27560630,
+    "orders": 1336,
+    "customers": 1313
+  },
+  {
+    "code": "PA",
+    "revenueCents": 21764711,
+    "orders": 975,
+    "customers": 949
+  },
+  {
+    "code": "MT",
+    "revenueCents": 18616896,
+    "orders": 907,
+    "customers": 876
+  },
+  {
+    "code": "MA",
+    "revenueCents": 15117199,
+    "orders": 747,
+    "customers": 726
+  },
+  {
+    "code": "MS",
+    "revenueCents": 13595667,
+    "orders": 715,
+    "customers": 694
+  },
+  {
+    "code": "PB",
+    "revenueCents": 14098781,
+    "orders": 536,
+    "customers": 519
+  },
+  {
+    "code": "PI",
+    "revenueCents": 10813228,
+    "orders": 495,
+    "customers": 482
+  },
+  {
+    "code": "RN",
+    "revenueCents": 10189508,
+    "orders": 485,
+    "customers": 474
+  },
+  {
+    "code": "AL",
+    "revenueCents": 9622940,
+    "orders": 413,
+    "customers": 401
+  },
+  {
+    "code": "SE",
+    "revenueCents": 7303232,
+    "orders": 350,
+    "customers": 342
+  },
+  {
+    "code": "TO",
+    "revenueCents": 6135442,
+    "orders": 280,
+    "customers": 273
+  },
+  {
+    "code": "RO",
+    "revenueCents": 5755802,
+    "orders": 253,
+    "customers": 240
+  },
+  {
+    "code": "AM",
+    "revenueCents": 2783573,
+    "orders": 148,
+    "customers": 143
+  },
+  {
+    "code": "AC",
+    "revenueCents": 1966970,
+    "orders": 81,
+    "customers": 77
+  },
+  {
+    "code": "AP",
+    "revenueCents": 1626280,
+    "orders": 68,
+    "customers": 67
+  },
+  {
+    "code": "RR",
+    "revenueCents": 1006462,
+    "orders": 46,
+    "customers": 45
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "purchaseMonths": [
+    {"month": "October", "year":2017, "orders":4631, "bookingsCents":76931237, "cancellations":26, "measured":4478, "late":237},
+    {"month": "November", "year":2017, "orders":7544, "bookingsCents":117914377, "cancellations":37, "measured":7288, "late":1043}
+  ],
+  "novemberDeliveredCents":115336420,
+  "question":"Which top 5 product categories generate the highest total revenue including freight?",
+  "questionId":"q01_top_categories_revenue",
+  "runs":[
+    {"model":"20B", "ms":6685.82, "tokens":2821, "executed":true, "match":"exact_match"},
+    {"model":"20B", "ms":6421.57, "tokens":2844, "executed":true, "match":"exact_match"},
+    {"model":"20B", "ms":6178.27, "tokens":2862, "executed":true, "match":"exact_match"},
+    {"model":"120B", "ms":5831.69, "tokens":2888, "executed":true, "match":"exact_match"},
+    {"model":"120B", "ms":5902.15, "tokens":2823, "executed":true, "match":"exact_match"}
+  ]
+}
