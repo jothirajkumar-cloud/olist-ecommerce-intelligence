@@ -1,1 +1,1 @@
-"""Offline regression and API contract tests for the rebuilt backend."""
+"""Milestone 1 test suite using synthetic fixtures only."""

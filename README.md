@@ -2,7 +2,7 @@
 
 **Can deliveries keep up with a sales surge?** I built an interactive dashboard to help a marketplace manager decide whether to expand a promotion or first check delivery capacity.
 
-[**Open the live demo**](https://olist-ecommerce-intelligence.netlify.app/) · [Watch the 52-second walkthrough](docs/Olist-Demo.mp4?raw=1) · [Screenshots](#screenshots) · [Run locally](#run-locally)
+[**Open the live demo**](https://olist-ecommerce-intelligence.netlify.app/) · [Watch the 93-second walkthrough](docs/Olist-Demo.mp4?raw=1) · [Screenshots](#screenshots) · [Run locally](#run-locally)
 
 The public demo opens without a login or API key. Start with **Case Study**, then open **Detect → Examples** and choose the October–November comparison.
 
@@ -22,7 +22,7 @@ I analysed **99,441 orders** from the [Brazilian E-Commerce Public Dataset by Ol
 | What drove November 2017 growth? | Orders rose from **4,631 to 7,544** compared with October, up **62.9%**. Gross bookings rose **53.27%**, while average order value fell. | Plan for more parcels even if the average basket is smaller. |
 | Did service keep pace? | The late delivery rate rose from **5.29% to 14.31%** of measured deliveries. | Check seller dispatch and carrier performance before expanding the promotion. |
 
-**How I counted.** Gross bookings total **R$15,843,553.24**. I summed item prices and freight across all order statuses, including cancellations and unavailable orders. Payment totals are tracked separately. Each order counts once, even when it has several items or payments. I grouped orders by purchase month and compared actual and estimated delivery timestamps only for delivered orders with both timestamps.
+**How I counted.** Gross bookings total **R$15,843,553.24**. I summed item prices and freight across all order statuses, including cancellations and unavailable orders. Payment totals are tracked separately. Each order counts once, even when it has several items or payments. I grouped orders by purchase month. For the two months shown above, all orders with both delivery timestamps had a delivered status.
 
 [State aggregates](frontend/showcase/states.json) · [Monthly evidence and saved model runs](frontend/showcase/evidence.json) · [Reproduce the checks](docs/LOCAL.md#validate-the-data)
 
@@ -50,17 +50,17 @@ The project has two entry points. They share the React components for the atlas 
 | | Public portfolio | Local research workspace |
 | --- | --- | --- |
 | Entry point | [Self-contained HTML](index.html) built from [showcase](frontend/showcase) | [React client](frontend/src) served by [run_private.py](run_private.py) |
-| Data | Published aggregates, saved answers and browser calculations | [CSV importer](backend/ingest.py) → SQLite → [FastAPI endpoints](backend/api.py) |
+| Data | Published aggregates, saved answers and browser calculations | [CSV importer](src/etl/build_db.py) → SQLite → [FastAPI endpoints](src/api/main.py) |
 | Questions | Supported prompts and saved SQL examples | Optional Groq Text-to-SQL over restricted reporting tables |
-| State | In-memory decisions and a browser currency preference | Local sign-in and a separate SQLite history for decisions and evaluations |
+| State | In-memory decisions and a browser currency preference | Local sign-in, a SQLite decision log and a JSON file for benchmark runs |
 
-**Backend provenance.** The Python analytics backend in [`backend/`](backend) was rebuilt for this repository against the [existing API specification](frontend/openapi.json). The original analytics server source was unavailable. The public site runs independently. Its saved evaluations predate the rebuild.
+**Follow a question through the code.** The [Ask endpoint](src/api/routers/analyst.py) passes a question to the [Text-to-SQL pipeline](src/llm/pipeline.py). The [SQL validator](src/security/sql_validator.py) checks the generated query before the [SQLite reader](src/db/connection.py) runs it. The [React client](frontend/src/service.ts) displays the result using the [API contract](frontend/openapi.json).
 
 ### How I checked the AI features
 
-- **Text-to-SQL.** When enabled, the local analyst sends the question and a reporting schema to Groq. It runs a restricted read-only query locally and shows the SQL beside the result. You can trace how a filter changes the answer.
-- **Model evaluation.** GPT-OSS 20B and 120B answered the same category-ranking question in five saved trials. All five matched the reference. Mean latency was **6.43 s** across three 20B runs and **5.87 s** across two 120B runs. A single repeated question cannot establish which model is more accurate across different tasks.
-- **Delivery risk.** The saved model scored **0.053066** on the Brier score. The saved baseline scored **0.052538**. Lower is better, so I would keep the baseline and test better features before using the model for decisions. The [rebuilt experiment](docs/METHODS.md#delivery-risk) has its own split and results.
+- **Text-to-SQL.** With live mode enabled, the local analyst sends the question and schema to Groq. SQLite runs the validated query locally. Groq can receive the SQL and up to 25 result rows to write the explanation. The interface shows the generated SQL for review.
+- **Model evaluation.** GPT-OSS 20B and 120B answered the same category-ranking question in five saved trials. All five matched the reference. Mean latency was **6.43 s** across three 20B runs and **5.87 s** across two 120B runs. A single repeated question cannot establish which model is more accurate across different tasks. The [evaluation set](src/eval/benchmark_questions.json) contains 15 questions with reference SQL.
+- **Delivery risk.** On 18,603 measured orders, the [regional model](src/intelligence/prediction.py) scored **0.053066** against **0.052538** for the overall late-rate baseline. A lower Brier score is better, so I would keep the baseline. [See the time split and both alternatives](docs/METHODS.md#delivery-risk).
 
 ## Tech stack
 
@@ -69,11 +69,11 @@ The project has two entry points. They share the React components for the atlas 
 | Interface | React, TypeScript, Vite | Workspaces, typed inputs, public and private builds |
 | Visualisation | SVG, Recharts, CSS | Brazil map, comparisons and interactive charts |
 | Local server | Python, FastAPI, Uvicorn | Reporting API, scenario validation and local sessions |
-| Data | SQL, SQLite | Order-level aggregation, reconciliation, decision history |
+| Data | SQL, SQLite, pandas, NumPy | Order-level aggregation, reconciliation, decision history |
 | Language models | Groq API, GPT-OSS 20B and 120B | Optional SQL generation and reference-answer evaluation |
-| ML delivery risk | scikit-learn, logistic regression | Chronological validation and Brier score comparison |
+| Delivery risk | Empirical regional rates and smoothed state estimates | Chronological validation and Brier score comparison |
 | Customer analytics | RFM | Group buyers by recency, frequency and monetary value |
-| Testing | Vitest, Testing Library, Python unittest | UI behaviour, calculation checks and API contracts |
+| Testing | Vitest, Testing Library, pytest, unittest | UI behaviour, calculation checks and API contracts |
 | Hosting | Netlify | Static public dashboard |
 
 ## Run locally
@@ -98,7 +98,7 @@ Open the regenerated root `index.html`. In Windows PowerShell, `npm.cmd` works i
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m backend
+.\.venv\Scripts\python.exe -m portal.preview
 ```
 
 Open [the local demo](http://127.0.0.1:8000/) or inspect the [aggregate snapshot](http://127.0.0.1:8000/api/snapshot). Stop the process with **Ctrl+C**.
@@ -119,13 +119,13 @@ These captures show the current public build. Click an image to enlarge it.
 
 [Watch or download the MP4](docs/Olist-Demo.mp4?raw=1) · [Read the chapter guide](docs/DEMO.md)
 
-The recording shows an earlier interface. The [current Netlify demo](https://olist-ecommerce-intelligence.netlify.app/) starts with Case Study and uses empty input fields with optional examples. Use the Netlify link above for the current site.
+The walkthrough starts with the case study, shows how to inspect generated SQL, and compares two plans. Try the same examples in the [Netlify demo](https://olist-ecommerce-intelligence.netlify.app/).
 
 ## Honest limitations
 
 - The public dashboard uses historical 2016–2018 data, predefined question handling and browser calculations. It makes no live AI calls.
-- The simple forecasts omit seasonality. Scenarios use the assumptions you enter. Neither establishes what caused the observed change.
-- The original delivery model did not beat its baseline. The rebuilt model is a separate experiment.
+- The local forecast uses a trailing three-month average and omits seasonality. Scenarios use the assumptions you enter. Neither establishes what caused the observed change.
+- Both delivery-risk alternatives performed worse than the overall training rate on the held-out months. These figures describe historical cohorts.
 - BRL is the source currency. INR and USD displays use fixed indicative rates. They do not track exchange markets.
 - The public case study labels additional findings from my separate analysis. See [Methods and evidence](docs/METHODS.md) for what the repository independently checks.
 

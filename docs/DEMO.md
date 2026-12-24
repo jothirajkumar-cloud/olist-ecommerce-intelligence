@@ -1,17 +1,22 @@
 # A short tour of Olist E-Commerce Intelligence
 
-[Open the current app](https://olist-ecommerce-intelligence.netlify.app/) · [Watch the archived MP4](Olist-Demo.mp4?raw=1) · [Project overview](../README.md)
+[Open the app](https://olist-ecommerce-intelligence.netlify.app/) · [Watch the 93-second demo](Olist-Demo.mp4?raw=1) · [Project overview](../README.md)
 
-The 52-second video shows an earlier dashboard. It includes the former site address and an **Edit numbers** control. In the current app, start with **Case Study** and use **Examples** below the blank fields, or type your own values.
+The video starts with the sales surge and the increase in late deliveries. These approximate jump points show where to find each part.
 
-| Time | Chapter | What to look for |
+| Time | Workspace | What to look for |
 | --- | --- | --- |
-| 0:00–0:04 | Sales Atlas | São Paulo's share of gross bookings. |
-| 0:04–0:16 | Detect | Compare the growth in orders with the rise in measured late deliveries. |
-| 0:16–0:24 | Ask | Check the generated SQL and its delivered-order filter. |
-| 0:24–0:37 | Scenario | See how expected cancellations change the amount retained. |
-| 0:37–0:46 | Verify | Compare model latency and exact matches on one repeated question. |
-| 0:46–0:52 | Closing screen | Use the current Netlify link at the top of this page. |
+| 0:02 | Case Study | Compare order growth with delivery performance. |
+| 0:32 | Sales Atlas | Check São Paulo’s share of gross bookings. |
+| 0:37 | Detect | Choose an example or enter a comparison. |
+| 0:47 | Ask | Inspect the SQL behind the November answer. |
+| 0:52 | Investigate | Choose a measure to investigate. |
+| 0:57 | Predict | Explore the next month’s estimate. |
+| 1:02 | Simulate | Change an assumption about cancellations. |
+| 1:07 | Optimize | Compare two plans. |
+| 1:12 | Verify | Check a result against a reference. |
+| 1:17 | Remember | Record a decision. |
+| 1:22 | Currency | Switch the display between BRL, INR and USD. |
 
 ## Try it yourself
 
