@@ -4,7 +4,7 @@
 
 ## Two ways to explore the same business question
 
-The Netlify portfolio loads saved aggregates and performs local browser calculations. The optional Python service was rebuilt against the earlier React client's [API contract](../frontend/openapi.json). Its models and benchmark history are independent of the recorded public runs.
+The Netlify portfolio loads saved aggregates and performs local browser calculations. The signed-in React workspace uses the [FastAPI service](../src/api/main.py) and [API contract](../frontend/openapi.json) to query a local Olist database. Live runs have their own local history.
 
 ```mermaid
 flowchart TD
@@ -25,10 +25,10 @@ flowchart TD
 | Measure | Definition |
 | --- | --- |
 | Orders | Count each order ID once in its purchase month. Keep all statuses, including cancelled and unavailable orders. |
-| Gross bookings | Sum item price plus freight in integer centavos. An order without lines contributes zero bookings and still counts as an order. This measure is different from cash received, recognised revenue or profit. |
+| Gross bookings | Sum item price plus freight per order and round to two decimals. Public aggregates use integer centavos. An order without lines contributes zero bookings and still counts as an order. This measure is different from cash received, recognised revenue or profit. |
 | Delivered bookings | Apply the delivered-status filter to the same money calculation. This explains why Ask can return a lower number than Detect. |
 | Geography | Attribute each order to the customer's state, including the Federal District. Rank by bookings before calculating market share. |
-| Late rate | Divide deliveries after the estimated timestamp by delivered orders with both timestamps. Timestamps are compared at their recorded precision, including time of day. |
+| Late rate | For the monthly chart, divide late arrivals by orders with both actual and estimated arrival timestamps. Compare full timestamps including the time of day. The SQL flag depends on those dates, so a status filter is a separate choice. |
 | Buyers | Group by `customer_unique_id`. RFM uses buyers with delivered orders. A buyer can appear in more than one state, so summing state buyer counts can overcount people. |
 
 ### The promotion decision
@@ -44,43 +44,44 @@ The saved Ask example counts only delivered orders. For November 2017 that yield
 
 ### Reproducibility
 
-The [importer](../backend/ingest.py) loads the relevant CSV columns, validates identifiers, enforces key constraints and builds an order-level facts table. Reviews and payments stay separate from line totals. Joining all three tables directly on order ID could multiply item values. Missing delivery dates stay unmeasured. Product categories fall back to the original name or an uncategorised group if no translation exists.
+The [validator](../src/etl/validate_raw.py) checks nine CSVs and their key relationships. The [importer](../src/etl/build_db.py) groups geolocation rows by postal prefix and keeps one review per review ID and order ID pair. Missing arrival dates stay unmeasured. Two product categories in this extract lack English translations. The category benchmark falls back to the original name or an uncategorised label.
 
-The [validator](../backend/validate.py) compares the import with [the state snapshot](../frontend/showcase/states.json) and [the monthly evidence](../frontend/showcase/evidence.json). In a run on the public Olist extract, all 27 state counts, distinct buyer counts and booking totals matched. Both highlighted months matched on orders, gross bookings, cancellations, measured deliveries and late deliveries. November delivered bookings matched separately.
+The [order summary](../src/db/schema.py) aggregates items, payments and reviews separately before joining them. This prevents an order with multiple payments from multiplying its item totals. The private API field `net_product_sales_brl` represents the subtotal of item prices.
 
-The Case Study also labels a separate analysis covering repeat buyers, seller concentration and delivery extremes. Those additional findings are outside this reconciliation. The private client's legacy field `net_product_sales_brl` contains item subtotals in the rebuilt service. Its name should not be interpreted as audited net sales.
+The [integration checks](../portal/test_integration.py) compare all 27 destinations against [the atlas](../frontend/showcase/states.json), both highlighted months and the November delivered total against [the saved evidence](../frontend/showcase/evidence.json), and delivery scores against the published values. Additional findings marked as separate analysis in Case Study fall outside these checks.
 
 ## Delivery risk
 
-The outcome is whether a measured delivery arrived after its estimated timestamp. A Brier score averages the squared difference between each predicted probability and the observed outcome. Lower is better.
+The [delivery model](../src/intelligence/prediction.py) estimates the chance of a late arrival. The Brier score averages the squared differences between predicted probabilities and actual outcomes. Lower scores indicate smaller errors.
 
-| Experiment | Model | Baseline | Interpretation |
-| --- | ---: | ---: | --- |
-| Saved public evidence | 0.053066 | 0.052538 | The baseline performed better. |
-| Rebuilt logistic regression | 0.050600 | 0.050461 | The constant training-rate baseline also performed better on this split. |
+The split starts on 1 June 2018. Training uses only deliveries observed before that date. Validation covers purchases from June through August 2018. The last two purchase months are held back because the extract is sparse. Of the validation orders, 18,603 had measurable outcomes and 368 did not. Results refer to orders with observed delivery outcomes.
 
-Read each row independently. The [saved scores](../frontend/showcase/dataModel.ts) came from an earlier experiment. The rebuild uses its own feature set and holdout, so the two rows cannot measure improvement between versions.
+| Approach | Brier score |
+| --- | ---: |
+| Overall late rate in training | 0.052538 |
+| Late rate by customer region | 0.053066 |
+| State and promised lead time in weeks | 0.053675 |
 
-The [rebuilt model](../backend/insights.py) uses customer state and the promised lead time available at purchase. It separates the last portion of purchase dates at the 80th percentile. Training includes only deliveries already observed before the boundary. Validation starts on **24 May 2018** in the tested extract. There were **19,579** eligible validation orders and **394** orders without a measurable validation outcome. Regional ranges are Wilson intervals for observed rates. They describe past outcomes.
-
-Run `python -m backend.validate --model` in the configured environment to reproduce the second row. Small numerical differences may occur across numerical libraries. Before using a risk threshold, I would test dispatch-history features available at prediction time and check calibration by region.
+The regional model falls back to the training average for unseen regions. The state and lead-time model smooths sparse groups by adding the equivalent of 100 observations at the training average. Neither improved on the baseline. The regional Wilson intervals describe uncertainty in measured historical rates. [Saved scores](../frontend/showcase/dataModel.ts) match these results to six decimals.
 
 ## Customer and seller analysis
 
-The rebuilt RFM report uses recency in days since the last delivered order's purchase, frequency of delivered orders and total delivered booking value per buyer. It uses the last purchase date in the extract as the reference. Buyers beyond 180 days are inactive. Other buyers below median spend are regular. Those at or above the median are loyal if they ordered repeatedly and high value otherwise.
+[Customer segmentation](../src/intelligence/profiles.py) uses delivered orders per unique buyer. Recency is measured against the latest purchase date in the extract. Buyers inactive for more than 180 days form the inactive group. Among the rest, buyers at or above median spend are loyal if they ordered at least twice and high value otherwise. The remaining buyers are regular.
 
-A multi-seller order counts once per participating seller, and each seller receives only their share of the lines. The rebuilt flagging rules require at least 30 observations for the relevant metric. They flag sellers with at least 10% late deliveries or at least 2% cancellations. These are review thresholds, and the data cannot establish fault.
+The seller report excludes the last two sparse purchase months. Each seller receives their own item value and freight. Shared orders count once per participating seller. The report flags a late rate of at least 10% or cancellations of at least 2% with 30 or more respective observations. These flags suggest where to investigate. They cannot establish fault.
 
 ## Forecasts and scenarios
 
-The public workbench can carry forward a value or use a two-month average and a growth assumption. The rebuilt [historical replay](../backend/trend.py) uses the previous calendar month as a naive forecast. It omits an incomplete final month and skips gaps when scoring. Sparse periods, especially at extract boundaries, can still skew error estimates. The interval is one mean absolute error on either side of the estimate.
+The public workbench lets visitors apply a growth assumption to a recent value or a two-month average. The local [forecast](../src/intelligence/prediction.py) uses a trailing three-month mean. It requires nine consecutive observed months after excluding the final two months. It compares mean absolute error with the previous-month baseline in up to twelve rolling tests. Bands use the largest observed absolute error and carry no coverage guarantee.
 
-The [scenario engine](../backend/scenarios.py) multiplies order count by average order value and the retained fraction after cancellations. The local optimiser compares the baseline with the submitted alternatives, applies constraints and returns tied winners when appropriate. The public version compares the two plans entered in the browser. No action is executed.
+[Historical replay](../src/intelligence/replay.py) freezes the preceding three complete months before looking up the target month. The [simulator](../src/intelligence/simulation.py) multiplies orders by average order value and the retained fraction. The [optimiser](../src/intelligence/decisions.py) evaluates the baseline and submitted options under user constraints. It reports all tied winners and leaves the decision to the user.
 
 ## Text-to-SQL and evaluation
 
-The public **Verify** screen shows [five saved runs](../frontend/showcase/evidence.json) of one top-category question. The sample is too narrow to establish an accuracy or speed advantage across tasks.
+The public **Verify** screen shows five saved GPT-OSS runs on the same category-ranking question. Those runs establish repeatability only for that question. The [15 reference queries](../src/eval/benchmark_questions.json) can be tested locally without calling Groq.
 
-The rebuilt [analyst](../backend/analyst.py) sends a question and the schema of three identifier-free reporting tables to Groq only when live access is enabled. It keeps result rows local. A separate read-only SQLite connection enforces allowed tables and functions, a time budget and a row cap. Generated queries can still be logically wrong. Inspect the displayed SQL and check status filters, units and denominators.
+When the owner enables live access, [Ask](../src/llm/pipeline.py) sends the question and schema to Groq. A [validator](../src/security/sql_validator.py) and a [read-only SQLite connection](../src/db/connection.py) restrict query execution. The pipeline may request one correction using the SQL and error details. For explanations Groq can receive the question, SQL and up to 25 result rows. Check filters, units and denominators before relying on an answer.
 
-The [rebuilt benchmark](../backend/benchmark.py) compares returned values with local reference queries in row and column order, ignoring aliases. It stores only new runs in a local history database. [Tests](../tests/test_backend.py) use a mock Groq provider to exercise the transport and comparison logic. Those tests measure application behaviour and provide no additional evidence of model accuracy.
+The [evaluation runner](../src/eval/runner.py) compares result values independently of column aliases. It normalises case and whitespace, rounds floats to two decimals and respects each question’s ordering rule. A partial match permits extra columns if all reference values are present in each corresponding row. The correctness metric includes exact and partial matches. Reference-query failures are tracked separately.
+
+[Offline tests](../tests/test_milestone3_offline.py) use test doubles to check the analyst and model comparison. They do not measure live model accuracy.
